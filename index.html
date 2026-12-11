@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BellIndex — Programmable Indexes for Tokenized Stocks on Base</title>
+<meta name="description" content="Compose a custom index of tokenized stocks, backtest it deterministically, and sign the index manifest with your Base wallet. Index-as-code for the 24/7 market.">
+<style>
+*{box-sizing:border-box;margin:0}body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#05080f;color:#eef3ff}
+a{color:#56d6f5}.wrap{max-width:1180px;margin:auto;padding:0 20px 70px}
+header{display:flex;justify-content:space-between;align-items:center;padding:20px 0;flex-wrap:wrap;gap:10px}
+.logo{font-size:26px;font-weight:900;letter-spacing:-.5px}.logo b{color:#2f7bff}.pill{border:1px solid #22345c;border-radius:999px;padding:7px 13px;font-size:13px;color:#9db4dc;background:#0a1224}
+.hero{padding:44px 0 26px}.kick{display:inline-block;background:#0052ff;color:#fff;font-weight:800;font-size:13px;letter-spacing:2px;padding:8px 16px;border-radius:999px}
+h1{font-size:clamp(40px,6.4vw,76px);line-height:1.02;letter-spacing:-2px;margin:20px 0 16px}h1 .g{background:linear-gradient(90deg,#2f7bff,#56d6f5,#3ddc97);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font-size:clamp(17px,2.2vw,22px);color:#a9bde0;max-width:780px;line-height:1.5}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:20px;margin-top:26px}@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,#0b1428,#080f1e);border:1px solid #1b2c50;border-radius:20px;padding:24px}
+.card h2{font-size:21px;margin-bottom:6px}.hint{color:#8ea6cf;font-size:14px;line-height:1.5;margin-bottom:16px}
+.stock{display:grid;grid-template-columns:86px 1fr 64px;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #14223f}
+.stock .t{font-weight:900}.stock .n{font-size:12px;color:#8ea6cf}.w{font-variant-numeric:tabular-nums;text-align:right;font-weight:800;color:#56d6f5}
+input[type=range]{width:100%;accent-color:#0052ff;height:28px}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}select,input[type=text]{background:#0a1224;color:#eef3ff;border:1px solid #22345c;border-radius:12px;padding:12px;font-size:15px}
+input[type=text]{flex:1;min-width:180px;font-weight:700}
+button{background:#0052ff;color:#fff;border:0;border-radius:12px;padding:13px 20px;font-weight:800;font-size:15px;cursor:pointer}
+button.ghost{background:#0a1224;border:1px solid #22345c;color:#cfe0ff}button:hover{filter:brightness(1.15)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}@media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:#0a1224;border:1px solid #1b2c50;border-radius:14px;padding:14px}.stat .v{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}.stat .k{font-size:12px;color:#8ea6cf;text-transform:uppercase;letter-spacing:1px;margin-top:3px}
+.pos{color:#3ddc97}.neg{color:#ff6b7a}canvas{width:100%;height:auto;display:block}
+.bar{display:grid;grid-template-columns:70px 1fr 58px;gap:10px;align-items:center;padding:5px 0;font-size:14px}
+.track{height:12px;background:#101d38;border-radius:99px;overflow:hidden}.fill{height:100%;border-radius:99px}
+pre{background:#050a16;border:1px solid #1b2c50;border-radius:14px;padding:16px;overflow:auto;font-size:12.5px;line-height:1.55;color:#b9cdf2;max-height:300px}
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px}@media(max-width:900px){.presets{grid-template-columns:1fr}}
+.preset{cursor:pointer;transition:.15s}.preset:hover{border-color:#0052ff;transform:translateY(-2px)}.preset h3{font-size:19px;margin-bottom:6px}.preset p{color:#8ea6cf;font-size:14px;line-height:1.5}
+.sec{margin-top:44px}.sec h2{font-size:32px;letter-spacing:-1px;margin-bottom:8px}
+.note{color:#7188ae;font-size:13px;line-height:1.6;margin-top:26px}
+#sig{word-break:break-all;font-size:13px;color:#3ddc97;margin-top:12px;line-height:1.5}
+footer{color:#5d729c;font-size:13px;padding:34px 0 10px;border-top:1px solid #14223f;margin-top:50px}
+</style></head><body><div class="wrap">
+<header><div class="logo">🔔 Bell<b>Index</b></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><span class="pill" id="block">Base block …</span><span class="pill" id="nyse">NYSE …</span><span class="pill">Paper · Read-only · 24/7</span></div></header>
+
+<section class="hero"><span class="kick">PROGRAMMABLE STOCK MARKETS · BASE</span>
+<h1>Indexes used to be<br><span class="g">written by committees.</span><br>Now they're code.</h1>
+<p class="sub">BellIndex lets anyone compose a custom index of tokenized stocks on Base — set the weights, set the rebalance rule, backtest it deterministically, then sign the index manifest with your wallet. Your index, as code, tradable hours be damned: the market never closes here.</p></section>
+
+<div class="grid">
+<section class="card" id="builder"><h2>1 · Compose your index</h2>
+<p class="hint">Drag the weights. Everything below — backtest, risk, manifest — recomputes instantly and deterministically: same definition, same result, every time.</p>
+<div id="stocks"></div>
+<div class="row"><input type="text" id="iname" value="My Bell Index" maxlength="40" aria-label="Index name">
+<select id="rebal" aria-label="Rebalance rule"><option value="monthly">Rebalance: monthly</option><option value="weekly">Rebalance: weekly</option><option value="drift5">Rebalance: 5% drift band</option><option value="none">Rebalance: never (buy &amp; hold)</option></select>
+<select id="horizon" aria-label="Backtest horizon"><option value="90">Backtest: 90 days</option><option value="180" selected>Backtest: 180 days</option><option value="365">Backtest: 365 days</option></select></div>
+<div class="row"><button id="equal" class="ghost">Equal-weight</button><button id="cap" class="ghost">Cap-weight tilt</button><button id="reset" class="ghost">Reset</button></div>
+</section>
+
+<section class="card"><h2>2 · Backtest &amp; risk</h2>
+<p class="hint">Deterministic seeded simulation on a $10,000 paper basket. Not financial advice — a reproducible sandbox for index design.</p>
+<canvas id="curve" width="1000" height="420"></canvas>
+<div class="stats">
+<div class="stat"><div class="v" id="s-ret">—</div><div class="k">Total return</div></div>
+<div class="stat"><div class="v" id="s-val">—</div><div class="k">Paper value</div></div>
+<div class="stat"><div class="v" id="s-vol">—</div><div class="k">Volatility (ann.)</div></div>
+<div class="stat"><div class="v" id="s-dd">—</div><div class="k">Max drawdown</div></div>
+<div class="stat"><div class="v" id="s-sh">—</div><div class="k">Sharpe-like</div></div>
+<div class="stat"><div class="v" id="s-hhi">—</div><div class="k">Concentration</div></div>
+</div>
+<div id="comp"></div>
+</section></div>
+
+<section class="sec"><h2>Start from a preset</h2><p class="hint">Three committee-grade starting points. Click one, then make it yours.</p>
+<div class="presets">
+<div class="card preset" data-p="ai"><h3>🤖 AI Titans</h3><p>NVDAc-heavy compute basket with MSFTc ballast and a COIN kicker. Built for the capex cycle.</p></div>
+<div class="card preset" data-p="mega"><h3>🏛️ MegaCap Core</h3><p>The trillion-dollar club, cap-tilted and calm. AAPLc, MSFTc, NVDAc, AMZNc, GOOGLc.</p></div>
+<div class="card preset" data-p="div"><h3>💵 Dividend-Style</h3><p>Cash-flow names over moonshots: JPMc, XOMc, PGc, KOc, MSFTc. Slow, steady, boring on purpose.</p></div>
+</div></section>
+
+<div class="grid">
+<section class="card"><h2>3 · Index-as-code manifest</h2>
+<p class="hint">The whole index is one portable JSON definition — constituents, weights, rebalance rule, methodology hash. Fork it, version it, ship it.</p>
+<pre id="manifest"></pre>
+<div class="row"><button id="copy">Copy manifest</button><button id="dl" class="ghost">Download .json</button></div>
+</section>
+<section class="card"><h2>4 · Sign &amp; share</h2>
+<p class="hint">Sign the manifest hash with your Base wallet (<code>personal_sign</code> — no transaction, no custody, no trading). Then mint a shareable index card.</p>
+<div class="row"><button id="sign">Sign manifest</button><button id="card" class="ghost">Download index card</button></div>
+<div id="sig"></div>
+<canvas id="cardcv" width="1200" height="630" style="margin-top:16px;border-radius:14px"></canvas>
+</section></div>
+
+<p class="note">BellIndex is paper-first and read-only by design: it never executes trades, never holds funds, and enables no trading for US or any other users. Backtests are deterministic simulations for index design and education, not investment advice or a promise of returns. Tokenized-stock tickers shown with the “c” suffix as traded on Base venues.</p>
+<footer>BellIndex · Built for Stocks Maxxing on Base · Programmable Stock Markets</footer>
+</div>
+<script>
+const STOCKS=[
+ {t:'NVDAc',n:'NVIDIA',c:'#76b900',mu:.0016,vol:.028,seed:11},
+ {t:'MSFTc',n:'Microsoft',c:'#2f7bff',mu:.0009,vol:.016,seed:23},
+ {t:'AAPLc',n:'Apple',c:'#c7cede',mu:.0008,vol:.015,seed:37},
+ {t:'TSLAc',n:'Tesla',c:'#ff4d5e',mu:.0011,vol:.034,seed:41},
+ {t:'COIN',n:'Coinbase',c:'#0052ff',mu:.0013,vol:.042,seed:53},
+ {t:'AMZNc',n:'Amazon',c:'#ff9900',mu:.0009,vol:.019,seed:67},
+ {t:'GOOGLc',n:'Alphabet',c:'#3ddc97',mu:.0008,vol:.017,seed:71},
+ {t:'METAc',n:'Meta',c:'#56d6f5',mu:.0010,vol:.024,seed:83},
+ {t:'JPMc',n:'JPMorgan',c:'#b48cff',mu:.0006,vol:.013,seed:97},
+ {t:'XOMc',n:'Exxon Mobil',c:'#ffb84d',mu:.0004,vol:.012,seed:103},
+ {t:'PGc',n:'Procter & Gamble',c:'#7ee0c3',mu:.0004,vol:.010,seed:109},
+ {t:'KOc',n:'Coca-Cola',c:'#ff6b7a',mu:.0003,vol:.009,seed:127}];
+let weights={NVDAc:25,MSFTc:20,AAPLc:15,TSLAc:10,COIN:10,AMZNc:10,GOOGLc:10,METAc:0,JPMc:0,XOMc:0,PGc:0,KOc:0};
+const $=id=>document.getElementById(id);
+function rng(seed){let s=seed*2654435761>>>0;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
+function series(st,days){const r=rng(st.seed);let p=100;const out=[p];let mkt=0;
+ for(let d=1;d<days;d++){const rm=rng(999+d)();mkt=(rm-.5)*.02;
+  const z=(r()+r()+r()-1.5)/1.5;p*=Math.exp(st.mu+mkt*.55+st.vol*z);out.push(p)}return out}
+const PRESETS={ai:{name:'AI Titans',w:{NVDAc:40,MSFTc:25,METAc:15,GOOGLc:10,COIN:10}},
+ mega:{name:'MegaCap Core',w:{AAPLc:28,MSFTc:27,NVDAc:22,AMZNc:12,GOOGLc:11}},
+ div:{name:'Dividend-Style',w:{JPMc:25,XOMc:20,PGc:20,KOc:15,MSFTc:20}}};
+function buildRows(){$('stocks').innerHTML=STOCKS.map(s=>`<div class="stock"><div><div class="t" style="color:${s.c}">${s.t}</div><div class="n">${s.n}</div></div>
+ <input type="range" min="0" max="60" step="1" value="${weights[s.t]}" data-t="${s.t}" aria-label="${s.t} weight"><div class="w" id="w-${s.t}"></div></div>`).join('');
+ document.querySelectorAll('input[type=range]').forEach(el=>el.oninput=()=>{weights[el.dataset.t]=+el.value;render()})}
+function norm(){const tot=Object.values(weights).reduce((a,b)=>a+b,0)||1;const o={};for(const k in weights)o[k]=weights[k]/tot;return o}
+function backtest(){const days=+$('horizon').value,w=norm(),rule=$('rebal').value;
+ const S={};STOCKS.forEach(s=>S[s.t]=series(s,days));
+ let alloc={};for(const k in w)alloc[k]=10000*w[k];const curve=[10000];const every=rule==='weekly'?7:rule==='monthly'?30:1e9;
+ for(let d=1;d<days;d++){let tot=0;for(const k in alloc){alloc[k]*=S[k][d]/S[k][d-1];tot+=alloc[k]}
+  const drift=Math.max(...Object.keys(w).map(k=>Math.abs(alloc[k]/tot-w[k])));
+  if(d%every===0||(rule==='drift5'&&drift>.05)){for(const k in alloc)alloc[k]=tot*w[k]}
+  curve.push(tot)}return{curve,w,days}}
+function hash(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+ return '0x'+((h2>>>0).toString(16).padStart(8,'0')+(h1>>>0).toString(16).padStart(8,'0'))}
+function manifest(w){const cons=STOCKS.filter(s=>w[s.t]>0.0005).map(s=>({ticker:s.t,name:s.n,weight:+w[s.t].toFixed(4)}));
+ const m={index:$('iname').value||'My Bell Index',version:'1.0.0',chain:'base',type:'programmable-index',
+  constituents:cons,rebalance:$('rebal').value,baseValueUSD:10000,methodology:'deterministic-seeded-backtest-v1',
+  custody:'none',execution:'paper-read-only'};
+ m.methodologyHash=hash(JSON.stringify({...m,methodologyHash:undefined}));return m}
+function drawCurve(curve){const cv=$('curve'),x=cv.getContext('2d'),W=cv.width,H=cv.height;x.clearRect(0,0,W,H);
+ const mn=Math.min(...curve)*.995,mx=Math.max(...curve)*1.005,px=i=>40+i/(curve.length-1)*(W-60),py=v=>H-40-(v-mn)/(mx-mn)*(H-80);
+ x.strokeStyle='#1b2c50';x.lineWidth=1;for(let g=0;g<5;g++){const y=40+g*(H-80)/4;x.beginPath();x.moveTo(40,y);x.lineTo(W-20,y);x.stroke()}
+ const grad=x.createLinearGradient(0,0,0,H);grad.addColorStop(0,'rgba(0,82,255,.45)');grad.addColorStop(1,'rgba(0,82,255,0)');
+ x.beginPath();curve.forEach((v,i)=>i?x.lineTo(px(i),py(v)):x.moveTo(px(i),py(v)));
+ x.lineTo(px(curve.length-1),H-40);x.lineTo(px(0),H-40);x.closePath();x.fillStyle=grad;x.fill();
+ x.beginPath();curve.forEach((v,i)=>i?x.lineTo(px(i),py(v)):x.moveTo(px(i),py(v)));
+ x.strokeStyle='#56d6f5';x.lineWidth=4;x.lineJoin='round';x.stroke();
+ x.fillStyle='#8ea6cf';x.font='600 24px Inter,system-ui';x.fillText('$'+Math.round(mx).toLocaleString(),44,34);
+ x.fillText('$'+Math.round(mn).toLocaleString(),44,H-12)}
+function drawCard(m,ret){const cv=$('cardcv'),x=cv.getContext('2d');const g=x.createLinearGradient(0,0,1200,630);
+ g.addColorStop(0,'#071228');g.addColorStop(1,'#0a2a6b');x.fillStyle=g;x.fillRect(0,0,1200,630);
+ x.fillStyle='#0052ff';x.beginPath();x.arc(1080,60,240,0,7);x.fill();
+ x.fillStyle='#56d6f5';x.font='800 30px Inter,system-ui';x.fillText('🔔 BELLINDEX · BASE',60,90);
+ x.fillStyle='#fff';x.font='900 74px Inter,system-ui';x.fillText(m.index.slice(0,24),60,190);
+ x.font='600 34px Inter,system-ui';x.fillStyle='#a9bde0';
+ x.fillText(m.constituents.map(c=>c.ticker+' '+Math.round(c.weight*100)+'%').join(' · ').slice(0,58),60,260);
+ x.fillStyle=ret>=0?'#3ddc97':'#ff6b7a';x.font='900 92px Inter,system-ui';
+ x.fillText((ret>=0?'+':'')+(ret*100).toFixed(1)+'%',60,400);
+ x.fillStyle='#a9bde0';x.font='600 30px Inter,system-ui';
+ x.fillText('paper backtest · rebalance: '+m.rebalance+' · '+m.methodologyHash,60,470);
+ x.fillText('Indexes are code now. Compose yours on Base.',60,545)}
+function render(){const{curve,w}=backtest();const end=curve[curve.length-1],ret=end/10000-1;
+ const rets=curve.slice(1).map((v,i)=>Math.log(v/curve[i]));
+ const mean=rets.reduce((a,b)=>a+b,0)/rets.length;
+ const sd=Math.sqrt(rets.reduce((a,b)=>a+(b-mean)**2,0)/rets.length);
+ let peak=curve[0],dd=0;curve.forEach(v=>{peak=Math.max(peak,v);dd=Math.min(dd,v/peak-1)});
+ const hhi=Object.values(w).reduce((a,x)=>a+x*x,0);
+ STOCKS.forEach(s=>$('w-'+s.t).textContent=(w[s.t]*100).toFixed(0)+'%');
+ $('s-ret').textContent=(ret>=0?'+':'')+(ret*100).toFixed(1)+'%';$('s-ret').className='v '+(ret>=0?'pos':'neg');
+ $('s-val').textContent='$'+Math.round(end).toLocaleString();
+ $('s-vol').textContent=(sd*Math.sqrt(252)*100).toFixed(1)+'%';
+ $('s-dd').textContent=(dd*100).toFixed(1)+'%';$('s-dd').className='v neg';
+ $('s-sh').textContent=sd?(mean/sd*Math.sqrt(252)).toFixed(2):'—';
+ $('s-hhi').textContent=hhi<.15?'Diversified':hhi<.3?'Focused':'Concentrated';
+ $('comp').innerHTML=STOCKS.filter(s=>w[s.t]>0.0005).sort((a,b)=>w[b.t]-w[a.t]).map(s=>
+  `<div class="bar"><b style="color:${s.c}">${s.t}</b><div class="track"><div class="fill" style="width:${w[s.t]*100}%;background:${s.c}"></div></div><span>${(w[s.t]*100).toFixed(1)}%</span></div>`).join('');
+ const m=manifest(w);$('manifest').textContent=JSON.stringify(m,null,2);
+ drawCurve(curve);drawCard(m,ret);window._m=m}
+document.querySelectorAll('.preset').forEach(el=>el.onclick=()=>{const p=PRESETS[el.dataset.p];
+ STOCKS.forEach(s=>weights[s.t]=p.w[s.t]||0);$('iname').value=p.name;buildRows();render();
+ document.getElementById('builder').scrollIntoView({behavior:'smooth'})});
+$('equal').onclick=()=>{STOCKS.forEach(s=>weights[s.t]=weights[s.t]>0?10:0);buildRows();render()};
+$('cap').onclick=()=>{const cap={NVDAc:30,MSFTc:28,AAPLc:26,AMZNc:16,GOOGLc:14,METAc:12,TSLAc:10,JPMc:8,XOMc:6,PGc:5,KOc:4,COIN:5};
+ STOCKS.forEach(s=>weights[s.t]=weights[s.t]>0?cap[s.t]:0);buildRows();render()};
+$('reset').onclick=()=>{weights={NVDAc:25,MSFTc:20,AAPLc:15,TSLAc:10,COIN:10,AMZNc:10,GOOGLc:10,METAc:0,JPMc:0,XOMc:0,PGc:0,KOc:0};$('iname').value='My Bell Index';buildRows();render()};
+['iname','rebal','horizon'].forEach(id=>$(id).oninput=render);
+$('copy').onclick=async()=>{await navigator.clipboard.writeText(JSON.stringify(window._m,null,2));$('copy').textContent='Copied ✓';setTimeout(()=>$('copy').textContent='Copy manifest',1600)};
+$('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(window._m,null,2)],{type:'application/json'}));
+ a.download=window._m.index.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.index.json';a.click()};
+$('card').onclick=()=>{const a=document.createElement('a');a.href=$('cardcv').toDataURL('image/png');a.download='bellindex-card.png';a.click()};
+$('sign').onclick=async()=>{const msg='BellIndex manifest\n'+window._m.index+'\n'+window._m.methodologyHash;
+ if(!window.ethereum){$('sig').textContent='No wallet detected — manifest hash ready to sign: '+window._m.methodologyHash;return}
+ try{const[acct]=await ethereum.request({method:'eth_requestAccounts'});
+  const sig=await ethereum.request({method:'personal_sign',params:[msg,acct]});
+  $('sig').textContent='Signed by '+acct+'\n'+sig}catch(e){$('sig').textContent='Signing cancelled.'}};
+async function live(){try{let r;for(const u of['https://mainnet.base.org','https://base-rpc.publicnode.com']){try{r=await fetch(u,{method:'POST',headers:{'content-type':'application/json'},
+ body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_blockNumber',params:[]})});if(r.ok)break}catch(e){}}const j=await r.json();
+ $('block').textContent='Base block '+parseInt(j.result,16).toLocaleString()}catch(e){$('block').textContent='Base · 24/7'}
+ const now=new Date(),et=new Date(now.toLocaleString('en-US',{timeZone:'America/New_York'}));
+ const open=et.getDay()>0&&et.getDay()<6&&(et.getHours()>9||(et.getHours()===9&&et.getMinutes()>=30))&&et.getHours()<16;
+ $('nyse').textContent=open?'NYSE open':'NYSE closed · Base open 24/7'}
+buildRows();render();live();setInterval(live,30000);
+</script></body></html>
